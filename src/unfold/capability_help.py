@@ -33,6 +33,25 @@ IDENTITY_GUIDANCE = (
 )
 
 CAPABILITY_HELP = {
+    "patch-text": (
+        "Correct retained text without creative revision or a model grant",
+        {"revision_id": "0123456789abcdef0123456789abcdef", "element_id": "instruction",
+         "expected_source_sha256": "a" * 64, "expected": {"text": "Before", "line_height": 1.22},
+         "changes": {"text": "Corrected text", "line_height": 1.35},
+         "request_id": "fedcba9876543210fedcba9876543210"},
+        "Completed source-only immutable revision with base revision/hash, new source hash, exact field diff and durable receipt. No render/review evidence is inherited.",
+        "Same-library POSIX operation using fork's verified no-follow copy and resource allowances. "
+        "Only current-head 2D text/card elements in supported generated markup are eligible. "
+        "Supply exactly matching expected/changes keys: text and/or line_height; all must change. "
+        "Existing scene text/typography validation applies. No geometry, label, font selection, timing or tween edits. "
+        "All other source values and font/media bytes survive. Original source is never rewritten. "
+        "No renderer, provider, Agent, grant or _produce initialization. Render explicitly with render(revision_id), "
+        "then review readability/continuity; successful patching is not visual acceptance. "
+        "Use fork-revision first to continue historical work in a separate project. "
+        "Exact completed retries return retained results before head/source checks; changed arguments conflict. "
+        "Pending/incomplete retries never replay. Inspect mutation-status for planned revision/staging/cause. "
+        "Head and origin bytes are rechecked at publication; stale/concurrent work is refused atomically."
+    ),
     "fork-revision": (
         "Continue an exact retained historical revision in a new project",
         {"revision_id": "0123456789abcdef0123456789abcdef", "name": "Exact historical continuation",

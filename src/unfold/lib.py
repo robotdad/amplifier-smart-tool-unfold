@@ -17,13 +17,14 @@ from .delivery import Delivery
 from .exports import Exports, suggested_filename
 from .forks import Forks
 from .models import Brief, Grant, UnfoldError, retained_brief, retry_brief_payload
+from .patches import TextPatches
 from .processes import process_identity, stop_worker
 from .recovery import IDENTITY_SEMANTICS, Recovery
 from .review import Review
 from .store import Store, digest, uid, write_json
 
 
-class Unfold(Recovery, Review, Assets, Delivery, Exports, Forks):
+class Unfold(Recovery, Review, Assets, Delivery, Exports, Forks, TextPatches):
     def __init__(self, library=None, backend=None):
         self.store = Store(library or Path.home() / ".local/share/unfold")
         self.backend = Backend(backend or Path.home() / ".local/share/unfold-backend")
