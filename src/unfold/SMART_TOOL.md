@@ -619,6 +619,33 @@ The private-local-store boundary does not defend against an unrestricted same-us
 actor replacing files after final checks. No source is executed during the copy;
 subsequent rendering still performs its normal runtime/source checks.
 
+## Correct retained text without creative revision
+
+`patch_text(revision_id, element_id, expected_source_sha256, expected, changes, *, request_id)`
+publishes a source-only immutable revision on the same project's current head.
+Use `inspect` to find the current revision/source digest and retained source path.
+Supply exact before values and the fields to change, for example
+`expected={"text": "Before", "line_height": 1.22}` and
+`changes={"text": "Corrected text", "line_height": 1.35}`.
+Only `text` and optional `line_height` on supported generated 2D text/card objects
+are eligible; every supplied field must change. Existing scene validation applies.
+Other scene values, animations, geometry, font/media dependencies and original
+source are preserved. No private renderer imports, model grant or Agent required.
+
+CLI: `unfold call patch-text --args patch.json`; read its `--help` for exact examples.
+Keep a stable 32-hex `request_id`. The receipt records base/new source hashes and
+the exact field diff. Completed exact retries return the saved result even after
+the head advances; conflicting inputs fail. Interrupted/pending work is not
+replayed: read `mutation_status(request_id)` for planned IDs, staging and cause.
+Admission and publication both check the project head and retained source.
+Historical work must first be forked if it is no longer current.
+
+The new revision has no artifacts, inherited render/review evidence or paid usage.
+Call `render(new_revision_id)` explicitly, then review the affected passage for
+readability and continuity. Source correction is not rendering or visual acceptance.
+This same-library POSIX operation shares fork's verified-copy resource allowances
+and local-store boundary; unsupported generated markup is rejected, not regenerated.
+
 ## Footage, audio and output
 
 `Brief(reference_id=asset_id, reference_start=seconds, cues=[...])` permits the

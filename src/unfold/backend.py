@@ -20,6 +20,37 @@ from .store import digest, write_json
 from .timing import FPS, encoded_frames, sample_frame
 
 
+def text_element(e, font_manifest):
+    """Code-owned markup shared by authoring and retained text corrections."""
+    padding = "18px" if e.kind == "card" else "0"
+    background = e.fill if e.kind != "text" else "transparent"
+    border = f"1px solid {e.border}" if e.kind == "card" else "none"
+    text = html.escape(e.text).replace("\n", "<br>")
+    label = f'<div class="label">{html.escape(e.label)}</div>' if e.label else ""
+    typography = ""
+    weight, style = e.font_weight, e.font_style
+    if e.font_asset_id:
+        face = font_manifest[e.font_asset_id]["font"]
+        weight, style = face["weight"], face["style"]
+        typography += f"font-family:unfold_{e.font_asset_id};font-synthesis:none;"
+        if label:
+            label = label.replace('class="label"', 'class="label" style="font-weight:inherit"')
+    if weight is not None:
+        typography += f"font-weight:{weight};"
+    if style is not None:
+        typography += f"font-style:{style};"
+    if e.letter_spacing != 0:
+        typography += f"letter-spacing:{e.letter_spacing}px;"
+    if e.line_height != 1.22:
+        typography += f"line-height:{e.line_height};"
+    return (
+        f'<div id="{e.id}" class="element {e.kind}" style="left:{e.x}px;top:{e.y}px;'
+        f"width:{e.width}px;height:{e.height}px;color:{e.color};background:{background};"
+        f"font-size:{e.font_size}px;opacity:{e.opacity};border:{border};"
+        f'border-radius:{e.radius}px;padding:{padding}{";" + typography if typography else ""}">{label}{text}</div>'
+    )
+
+
 def geometry(element):
     """Emit only known SVG primitives; caller/model SVG and script are never accepted."""
     e = element
@@ -475,33 +506,7 @@ class Backend:
             if e.kind in {"path", "circle", "arc"}:
                 elements.append(geometry(e))
                 continue
-            padding = "18px" if e.kind == "card" else "0"
-            background = e.fill if e.kind != "text" else "transparent"
-            border = f"1px solid {e.border}" if e.kind == "card" else "none"
-            text = html.escape(e.text).replace("\n", "<br>")
-            label = f'<div class="label">{html.escape(e.label)}</div>' if e.label else ""
-            typography = ""
-            weight, style = e.font_weight, e.font_style
-            if e.font_asset_id:
-                face = font_manifest[e.font_asset_id]["font"]
-                weight, style = face["weight"], face["style"]
-                typography += f"font-family:unfold_{e.font_asset_id};font-synthesis:none;"
-                if label:
-                    label = label.replace('class="label"', 'class="label" style="font-weight:inherit"')
-            if weight is not None:
-                typography += f"font-weight:{weight};"
-            if style is not None:
-                typography += f"font-style:{style};"
-            if e.letter_spacing != 0:
-                typography += f"letter-spacing:{e.letter_spacing}px;"
-            if e.line_height != 1.22:
-                typography += f"line-height:{e.line_height};"
-            elements.append(
-                f'<div id="{e.id}" class="element {e.kind}" style="left:{e.x}px;top:{e.y}px;'
-                f"width:{e.width}px;height:{e.height}px;color:{e.color};background:{background};"
-                f"font-size:{e.font_size}px;opacity:{e.opacity};border:{border};"
-                f'border-radius:{e.radius}px;padding:{padding}{";" + typography if typography else ""}">{label}{text}</div>'
-            )
+            elements.append(text_element(e, font_manifest))
         lines = []
         for e in scene.elements:
             if e.orbit is None:

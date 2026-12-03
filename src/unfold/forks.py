@@ -213,41 +213,60 @@ class _Files:
             os.fsync(fd)
 
     def read_json(self, relative, expected):
+        return json.loads(self.read_bytes(relative, expected))
+
+    def read_bytes(self, relative, expected):
         """Read bounded manifest bytes through the same held no-follow chain."""
         self.check()
         path = _relative(relative)
+        cap = MAX_METADATA if path.name.endswith(".json") else MAX_FILE_BYTES
         parent = self.directory(str(path.parent))
         fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
         try:
             before = os.fstat(fd)
             if (_file_key(before) != expected["identity"] or not stat.S_ISREG(before.st_mode)
-                    or before.st_nlink != 1 or before.st_size > MAX_METADATA):
+                    or before.st_nlink != 1 or before.st_size > cap):
                 _fail("Copied manifest changed before validation.")
             chunks = bytearray()
             while True:
                 self.check()
-                block = os.read(fd, min(65536, MAX_METADATA + 1 - len(chunks)))
+                block = os.read(fd, min(65536, cap + 1 - len(chunks)))
                 if not block:
                     break
                 chunks.extend(block)
-                if len(chunks) > MAX_METADATA:
+                if len(chunks) > cap:
                     raise UnfoldError("RESOURCE_LIMIT", "Manifest grew beyond its limit.")
             after = os.fstat(fd)
             named = os.stat(path.name, dir_fd=parent, follow_symlinks=False)
             if (_file_key(after) != _file_key(before) or _file_key(named) != _file_key(before)
                     or hashlib.sha256(chunks).hexdigest() != expected["sha256"]):
                 _fail("Copied manifest changed during validation.")
-            return json.loads(chunks)
+            return bytes(chunks)
+        finally:
+            os.close(fd)
+
+    def write_new(self, relative, content):
+        """Write exclusively into owned staging, never replace retained bytes."""
+        path = _relative(relative)
+        cap = MAX_METADATA if path.name.endswith(".json") else MAX_FILE_BYTES
+        if len(content) > cap:
+            raise UnfoldError("RESOURCE_LIMIT", "Patched source exceeds retained file allowance.")
+        parent = self.directory(str(path.parent), create=True)
+        fd = os.open(path.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                     0o600, dir_fd=parent)
+        try:
+            write_all(fd, content)
+            os.fsync(fd)
         finally:
             os.close(fd)
 
 
-def _validate_source(files, directory, expected, inventory):
+def _validate_source(files, directory, expected, inventory, *, compute_only=False):
     """Validate manifest closure before backend source_hash reads copied files.
 
     This checks identities only; never author, probe media, execute or require a runtime.
     """
-    if not isinstance(expected, str) or not SHA.fullmatch(expected):
+    if not compute_only and (not isinstance(expected, str) or not SHA.fullmatch(expected)):
         _fail("Retained revision has no valid source digest.")
     # The retained source_hash formula (backend.py) over already verified bytes.
     # Do NOT reopen a mutable pathname through Backend.source_hash: that would
@@ -308,8 +327,9 @@ def _validate_source(files, directory, expected, inventory):
                                "layer_acquire.cjs", "layer_labels.js", "layer_player.js")
               if name in inventory]
     actual = hashlib.sha256((extra + "".join(inventory[name]["sha256"] for name in names)).encode()).hexdigest()
-    if actual != expected:
+    if not compute_only and actual != expected:
         _fail("Retained source digest does not match the selected revision.")
+    return actual
 
 
 class Forks:
