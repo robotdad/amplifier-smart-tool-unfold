@@ -93,6 +93,8 @@ Conformance does not establish creative quality or replace product tests.
 - This file is for contributors. Keep architecture rules, checkout commands and
   verification requirements here rather than in the README.
 - `src/unfold/SMART_TOOL.md` owns the top-level installed usage skill.
+  `src/unfold/resources/advanced_usage.md` retains its linked detailed workflows;
+  keep the top-level skill within 500 lines and ship every linked resource.
   `src/unfold/capability_help.py` owns capability examples, results and recovery;
   `help.py` renders those skills with current library signatures. The CLI supplies
   its argument reference and must not reimplement domain guidance.
