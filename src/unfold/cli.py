@@ -48,6 +48,10 @@ def main():
         prog="unfold", description="Unfold motion graphics. --help prints the full skill."
     )
     parser.add_argument(
+        "--version", "-V", action="version", version=manifest()["version"],
+        help="Print the installed tool version and exit.",
+    )
+    parser.add_argument(
         "--library", help="Retained library directory (default ~/.local/share/unfold)"
     )
     parser.add_argument(

@@ -1,16 +1,50 @@
 """Library-owned self-description, available without intelligence or credentials."""
 
+from importlib import metadata
 from importlib.resources import files
+from pathlib import Path
 
 from .models import Brief, Grant
 from .operations import CAPABILITIES, signature
 
 
 def skill():
+    text = files("unfold").joinpath("SMART_TOOL.md").read_text()
+    # Frontmatter is discovery metadata, not part of the delivered usage skill.
+    body = text.split("---", 2)[2].lstrip() if text.startswith("---\n") else text
+    return _skill_envelope(
+        "unfold",
+        body,
+        resources=("SMART_TOOL.md", "lib.py", "resources/advanced_usage.md"),
+    )
+
+
+def _skill_envelope(name, body, *, resources=()):
+    """Resolve installed self-description without opening a store or provider."""
+    directory = Path(__file__).resolve().parent
+    repository = ""
+    try:
+        urls = metadata.metadata("amplifier-smart-tool-unfold").get_all("Project-URL") or []
+    except metadata.PackageNotFoundError:
+        urls = []
+    for url in urls:
+        label, separator, value = url.partition(",")
+        if separator and label.strip().lower() == "repository":
+            repository = f"Repository: {value.strip()}\n"
+            break
+    resource_list = ""
+    if resources:
+        resource_list = "\n\n<skill_resources>\n" + "\n".join(
+            f"  <file>{path}</file>" for path in resources
+        ) + "\n</skill_resources>"
     return (
-        '<skill_content name="unfold">\n'
-        + files("unfold").joinpath("SMART_TOOL.md").read_text()
-        + "\n</skill_content>"
+        f'<skill_content name="{name}">\n'
+        f"Skill directory: {directory}\n"
+        f"{repository}"
+        f"Version: {manifest()['version']}\n"
+        "Relative paths in this skill are relative to the skill directory.\n\n"
+        f"{body.rstrip()}{resource_list}\n"
+        "</skill_content>"
     )
 
 
@@ -120,8 +154,7 @@ flags require caller authorization; do not infer permission from this example.
         extra = "\nAvailable capability skills:\n" + "\n".join(
             f"- `unfold call {key} --help` — {value[0]}." for key, value in CAPABILITY_HELP.items()
         )
-    return f"""<skill_content name="unfold-{name}">
-# unfold {command}
+    return _skill_envelope(f"unfold-{name}", f"""# unfold {command}
 
 ## When to use
 
@@ -159,4 +192,4 @@ Read its durable status before using an output or requesting another attempt.
 Read `unfold --help` for installation, provider setup, disclosure and workflow.
 Use `unfold schemas` for exact validated shapes. Python callers use the same
 library operations and catch `UnfoldError` (code, message, remedy).
-</skill_content>"""
+""")
